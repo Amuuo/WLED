@@ -29,7 +29,7 @@ volatile uint8_t gFrameTail = 0;
 // but BEFORE any strip.show() is called (since we want to delay the display).
 void queueDelayedFrame() {
   Segment& mainSeg = strip.getMainSegment();
-  uint32_t* pixels = mainSeg.getPixels();
+  uint32_t* pixels = strip.getPixelBuffer();
   if (!pixels) return;
 
   uint8_t idx = gFrameHead;
@@ -60,7 +60,7 @@ void queueDelayedFrame() {
 // This should be called regularly from WLED::loop().
 void processDelayedFrames() {
   Segment& mainSeg = strip.getMainSegment();
-  uint32_t* pixels = mainSeg.getPixels();
+  uint32_t* pixels = strip.getPixelBuffer();
   if (!pixels) return;
 
   uint32_t now = millis();

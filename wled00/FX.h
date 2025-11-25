@@ -1011,6 +1011,11 @@ class WS2812FX {
     inline void     setPixelColorXY(unsigned x, unsigned y, CRGB c) const     { setPixelColorXY(x, y, RGBW32(c.r,c.g,c.b,0)); }
     inline uint32_t getPixelColorXY(unsigned x, unsigned y) const             { return getPixelColor(y * Segment::maxWidth + x); }
 
+    // Direct accessors for the raw pixel buffer used by the main segment.
+    // These are intended for internal features that need to snapshot or restore
+    // the full LED state efficiently (e.g. realtime delay buffers).
+    inline uint32_t* getPixelBuffer() const { return _pixels; }
+
   // end 2D support
 
     bool isMatrix;
