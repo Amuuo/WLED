@@ -18,6 +18,73 @@ extern "C" void usePWMFixedNMI();
  * Main WLED class implementation. Mostly initialization and connection logic
  */
 
+// --- Begin: LED frame delay support ---
+
+DelayedFrame gDelayedFrames[MAX_DELAY_FRAMES];
+volatile uint8_t gFrameHead = 0;
+volatile uint8_t gFrameTail = 0;
+
+// Capture the current LED strip state into the ring buffer.
+// This should be called AFTER the UDP realtime packet has updated strip.leds,
+// but BEFORE any strip.show() is called (since we want to delay the display).
+void queueDelayedFrame() {
+  uint8_t idx = gFrameHead;
+  DelayedFrame &f = gDelayedFrames[idx];
+
+  f.timestamp = millis();
+
+  // Determine how many LEDs we actually have and clamp to MAX_LEDS.
+  uint16_t len = strip.getLengthTotal();
+  if (len > MAX_LEDS) len = MAX_LEDS;
+
+  // Compute byte size once; 4 bytes per LED (uint32_t).
+  uint32_t byteCount = (uint32_t)len << 2; // len * 4
+
+  // Copy the current LED buffer into our stored frame.
+  memcpy(f.data, strip.leds, byteCount);
+
+  // Advance head pointer in ring buffer.
+  gFrameHead = (gFrameHead + 1) % MAX_DELAY_FRAMES;
+
+  // If buffer is full, drop the oldest frame by advancing tail.
+  if (gFrameHead == gFrameTail) {
+    gFrameTail = (gFrameTail + 1) % MAX_DELAY_FRAMES;
+  }
+}
+
+// Process any frames in the ring buffer that have "matured" past FRAME_DELAY_MS.
+// This should be called regularly from WLED::loop().
+void processDelayedFrames() {
+  uint32_t now = millis();
+
+  // Handle frames in FIFO order.
+  while (gFrameTail != gFrameHead) {
+    DelayedFrame &f = gDelayedFrames[gFrameTail];
+
+    // If the oldest frame is not old enough yet, stop processing.
+    if ((uint32_t)(now - f.timestamp) < FRAME_DELAY_MS) {
+      break;
+    }
+
+    // Determine usable LED length once again and clamp.
+    uint16_t len = strip.getLengthTotal();
+    if (len > MAX_LEDS) len = MAX_LEDS;
+
+    uint32_t byteCount = (uint32_t)len << 2; // len * 4
+
+    // Copy stored frame back into the LED buffer
+    memcpy(strip.leds, f.data, byteCount);
+
+    // Now actually push this frame to the LED strip.
+    strip.show();
+
+    // Advance tail to remove this frame from the queue
+    gFrameTail = (gFrameTail + 1) % MAX_DELAY_FRAMES;
+  }
+}
+
+// --- End: LED frame delay support ---
+
 WLED::WLED()
 {
 }
@@ -208,6 +275,9 @@ void WLED::loop()
 #if defined(STATUSLED)
   handleStatusLED();
 #endif
+
+  // --- LED frame delay: apply any queued realtime frames that are ready ---
+  processDelayedFrames();
 
   toki.resetTick();
 

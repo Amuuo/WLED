@@ -909,6 +909,32 @@ WLED_GLOBAL ESPAsyncE131 e131 _INIT_N(((handleE131Packet)));
 WLED_GLOBAL ESPAsyncE131 ddp  _INIT_N(((handleE131Packet)));
 WLED_GLOBAL bool e131NewData _INIT(false);
 
+// --- Begin: LED frame delay support ---
+
+// Delay in milliseconds between receiving a UDP realtime frame
+// and actually showing it on the strip.
+#define FRAME_DELAY_MS 200
+
+// Number of frames to buffer. Enough to cover the delay window at the
+// expected FPS (e.g. 60 FPS -> 12 frames for 200ms; we give some headroom).
+#define MAX_DELAY_FRAMES 15
+
+struct DelayedFrame {
+  uint32_t timestamp;             // millis() at the time of capture
+  uint32_t data[MAX_LEDS];        // packed LED data for each pixel
+};
+
+// Globals for the frame delay ring buffer
+WLED_GLOBAL DelayedFrame gDelayedFrames[MAX_DELAY_FRAMES];
+WLED_GLOBAL volatile uint8_t gFrameHead _INIT(0);
+WLED_GLOBAL volatile uint8_t gFrameTail _INIT(0);
+
+// Functions to queue and process delayed frames
+void queueDelayedFrame();
+void processDelayedFrames();
+
+// --- End: LED frame delay support ---
+
 // led fx library object
 WLED_GLOBAL WS2812FX   strip         _INIT(WS2812FX());
 WLED_GLOBAL std::vector<BusConfig> busConfigs;    //temporary, to remember values from network callback until after
