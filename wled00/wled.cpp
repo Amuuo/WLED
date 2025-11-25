@@ -20,14 +20,13 @@ extern "C" void usePWMFixedNMI();
 
 // --- Begin: LED frame delay support ---
 
-DelayedFrame gDelayedFrames[MAX_DELAY_FRAMES];
-volatile uint8_t gFrameHead = 0;
-volatile uint8_t gFrameTail = 0;
-
 // Capture the current LED strip state into the ring buffer.
-// This should be called AFTER the UDP realtime packet has updated strip.leds,
+// This should be called AFTER the UDP realtime packet has updated strip pixels,
 // but BEFORE any strip.show() is called (since we want to delay the display).
 void queueDelayedFrame() {
+  uint32_t* pixels = strip.getPixels();
+  if (!pixels) return;
+
   uint8_t idx = gFrameHead;
   DelayedFrame &f = gDelayedFrames[idx];
 
@@ -41,7 +40,7 @@ void queueDelayedFrame() {
   uint32_t byteCount = (uint32_t)len << 2; // len * 4
 
   // Copy the current LED buffer into our stored frame.
-  memcpy(f.data, strip.leds, byteCount);
+  memcpy(f.data, pixels, byteCount);
 
   // Advance head pointer in ring buffer.
   gFrameHead = (gFrameHead + 1) % MAX_DELAY_FRAMES;
@@ -55,6 +54,9 @@ void queueDelayedFrame() {
 // Process any frames in the ring buffer that have "matured" past FRAME_DELAY_MS.
 // This should be called regularly from WLED::loop().
 void processDelayedFrames() {
+  uint32_t* pixels = strip.getPixels();
+  if (!pixels) return;
+
   uint32_t now = millis();
 
   // Handle frames in FIFO order.
@@ -73,7 +75,7 @@ void processDelayedFrames() {
     uint32_t byteCount = (uint32_t)len << 2; // len * 4
 
     // Copy stored frame back into the LED buffer
-    memcpy(strip.leds, f.data, byteCount);
+    memcpy(pixels, f.data, byteCount);
 
     // Now actually push this frame to the LED strip.
     strip.show();
