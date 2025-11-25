@@ -20,6 +20,10 @@ extern "C" void usePWMFixedNMI();
 
 // --- Begin: LED frame delay support ---
 
+DelayedFrame gDelayedFrames[MAX_DELAY_FRAMES];
+volatile uint8_t gFrameHead = 0;
+volatile uint8_t gFrameTail = 0;
+
 // Capture the current LED strip state into the ring buffer.
 // This should be called AFTER the UDP realtime packet has updated strip pixels,
 // but BEFORE any strip.show() is called (since we want to delay the display).

@@ -925,9 +925,9 @@ struct DelayedFrame {
 };
 
 // Globals for the frame delay ring buffer
-WLED_GLOBAL DelayedFrame gDelayedFrames[MAX_DELAY_FRAMES];
-WLED_GLOBAL volatile uint8_t gFrameHead _INIT(0);
-WLED_GLOBAL volatile uint8_t gFrameTail _INIT(0);
+extern DelayedFrame gDelayedFrames[MAX_DELAY_FRAMES];
+extern volatile uint8_t gFrameHead;
+extern volatile uint8_t gFrameTail;
 
 // Functions to queue and process delayed frames
 void queueDelayedFrame();
