@@ -28,7 +28,8 @@ volatile uint8_t gFrameTail = 0;
 // This should be called AFTER the UDP realtime packet has updated strip pixels,
 // but BEFORE any strip.show() is called (since we want to delay the display).
 void queueDelayedFrame() {
-  uint32_t* pixels = strip.getPixels();
+  Segment& mainSeg = strip.getMainSegment();
+  uint32_t* pixels = mainSeg.getPixels();
   if (!pixels) return;
 
   uint8_t idx = gFrameHead;
@@ -37,7 +38,7 @@ void queueDelayedFrame() {
   f.timestamp = millis();
 
   // Determine how many LEDs we actually have and clamp to MAX_LEDS.
-  uint16_t len = strip.getLengthTotal();
+  uint16_t len = mainSeg.length();
   if (len > MAX_LEDS) len = MAX_LEDS;
 
   // Compute byte size once; 4 bytes per LED (uint32_t).
@@ -58,7 +59,8 @@ void queueDelayedFrame() {
 // Process any frames in the ring buffer that have "matured" past FRAME_DELAY_MS.
 // This should be called regularly from WLED::loop().
 void processDelayedFrames() {
-  uint32_t* pixels = strip.getPixels();
+  Segment& mainSeg = strip.getMainSegment();
+  uint32_t* pixels = mainSeg.getPixels();
   if (!pixels) return;
 
   uint32_t now = millis();
@@ -73,7 +75,7 @@ void processDelayedFrames() {
     }
 
     // Determine usable LED length once again and clamp.
-    uint16_t len = strip.getLengthTotal();
+    uint16_t len = mainSeg.length();
     if (len > MAX_LEDS) len = MAX_LEDS;
 
     uint32_t byteCount = (uint32_t)len << 2; // len * 4
