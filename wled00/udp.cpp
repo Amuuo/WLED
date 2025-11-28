@@ -638,7 +638,11 @@ void handleNotifications()
         }
       }
       if (useMainSegmentOnly) strip.trigger();
-      else                    strip.show();
+      // At this point, the incoming UDP realtime packet has been parsed and
+      // the pixels have been applied to the internal LED buffer (strip.leds).
+      // Instead of showing immediately, we queue the current frame to be
+      // displayed later (after FRAME_DELAY_MS) by processDelayedFrames().
+      queueDelayedFrame();
       return;
     }
   }
